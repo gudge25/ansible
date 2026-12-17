@@ -2,6 +2,8 @@
 - name: Install Zabbix Agent on FreePBX Servers
   hosts: "{{target_hosts | default('all') }}"
   gather_facts: true
+  vars:
+    zabbix_agent_conf: "{{ '/etc/zabbix/zabbix_agentd.conf' if ansible_facts['os_family'] == 'Debian' else '/etc/zabbix_agentd.conf' }}"
   tasks:
     - name: Install Zabbix 40 Agent (yum)
       yum:
@@ -15,7 +17,7 @@
       when: ansible_facts['pkg_mgr'] == 'apt'
     - name: Update Zabbix server address in zabbix_agentd.conf
       lineinfile:
-        path: /etc/zabbix_agentd.conf
+        path: "{{ zabbix_agent_conf }}"
         regexp: "^Server="
         line: "Server=127.0.0.1,{{ZABBIX_SERVER}}"
         state: present
