@@ -21,6 +21,12 @@
         regexp: "^Server="
         line: "Server=127.0.0.1,{{ ZABBIX_SERVER }}"
         state: present
+    - name: Add firewall.status UserParameter to Zabbix agent config
+      lineinfile:
+        path: "{{ zabbix_agent_conf }}"
+        regexp: "^UserParameter=firewall\\.status,"
+        line: "UserParameter=firewall.status,/bin/bash -c 'sudo -n /usr/sbin/iptables -S INPUT | grep -c fpbxfirewall'"
+        state: present
     - name: Allow zabbix user to read iptables INPUT rules via sudo
       copy:
         dest: /etc/sudoers.d/zabbix
