@@ -1,0 +1,8 @@
+.DS_Store
+.vscode/
+*.retry
+*.pyc
+__pycache__/
+*.vault_pass
+*.vault-password
+vault_pass.txt
