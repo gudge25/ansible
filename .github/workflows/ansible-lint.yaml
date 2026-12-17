@@ -1,15 +1,33 @@
 ---
-# .github/workflows/ansible-lint.yml
+# Lint only the YAML files changed in the pull request.
 name: ansible-lint
-on: [push]
-# on:
-#   pull_request:
-#     branches: ["main", "stable", "release/v*"]
+on:
+  pull_request:
+    paths:
+      - "**.yml"
+      - "**.yaml"
 jobs:
   build:
     name: Ansible Lint # Naming the build is important to use it as a status check
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Collect changed YAML files
+        id: changed
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          files=$(git diff --name-only --diff-filter=d "$BASE_SHA...$HEAD_SHA" \
+            -- '*.yml' '*.yaml' ':!.github/' | tr '\n' ' ')
+          echo "Changed files: ${files:-none}"
+          echo "files=$files" >> "$GITHUB_OUTPUT"
+
       - name: Run ansible-lint
+        if: steps.changed.outputs.files != ''
         uses: ansible/ansible-lint@main # or version tag instead of 'main'
+        with:
+          args: ${{ steps.changed.outputs.files }}
