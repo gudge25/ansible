@@ -21,6 +21,15 @@
         regexp: "^Server="
         line: "Server=127.0.0.1,{{ ZABBIX_SERVER }}"
         state: present
+    - name: Allow zabbix user to read iptables INPUT rules via sudo
+      copy:
+        dest: /etc/sudoers.d/zabbix
+        content: |
+          zabbix ALL=(root) NOPASSWD: /usr/sbin/iptables -S INPUT
+        owner: root
+        group: root
+        mode: "0440"
+        validate: /usr/sbin/visudo -cf %s
     - name: Start and enable Zabbix Agent
       systemd:
         name: zabbix-agent
