@@ -1,18 +1,41 @@
 ---
 - name: Install Zabbix Agent on FreePBX Servers
   hosts: "{{target_hosts | default('all') }}"
-  gather_facts: false
+  gather_facts: true
+  vars:
+    zabbix_agent_conf: "{{ '/etc/zabbix/zabbix_agentd.conf' if ansible_facts['os_family'] == 'Debian' else '/etc/zabbix_agentd.conf' }}"
   tasks:
-    - name: Install Zabbix 40 Agent
+    - name: Install Zabbix 40 Agent (yum)
       yum:
         name: zabbix40-agent
         state: present
+      when: ansible_facts['pkg_mgr'] in ['yum', 'dnf']
+    - name: Install Zabbix Agent (apt)
+      apt:
+        name: zabbix-agent
+        state: present
+      when: ansible_facts['pkg_mgr'] == 'apt'
     - name: Update Zabbix server address in zabbix_agentd.conf
       lineinfile:
-        path: /etc/zabbix_agentd.conf
+        path: "{{ zabbix_agent_conf }}"
         regexp: "^Server="
-        line: "Server=127.0.0.1,{{ZABBIX_SERVER}}"
+        line: "Server=127.0.0.1,{{ ZABBIX_SERVER }}"
         state: present
+    - name: Add firewall.status UserParameter to Zabbix agent config
+      lineinfile:
+        path: "{{ zabbix_agent_conf }}"
+        regexp: "^UserParameter=firewall\\.status,"
+        line: "UserParameter=firewall.status,/bin/bash -c 'sudo -n /usr/sbin/iptables -S INPUT | grep -c fpbxfirewall'"
+        state: present
+    - name: Allow zabbix user to read iptables INPUT rules via sudo
+      copy:
+        dest: /etc/sudoers.d/zabbix
+        content: |
+          zabbix ALL=(root) NOPASSWD: /usr/sbin/iptables -S INPUT
+        owner: root
+        group: root
+        mode: "0440"
+        validate: /usr/sbin/visudo -cf %s
     - name: Start and enable Zabbix Agent
       systemd:
         name: zabbix-agent
@@ -23,4 +46,5 @@
         name: zabbix-agent
         state: restarted
     - name: Execute Asterisk command and capture output for PJSIP
-      command: fwconsole firewall add trusted zabbix.gixo.co.uk
+      command: fwconsole firewall add trusted {{ ZABBIX_SERVER }}
+      changed_when: true
