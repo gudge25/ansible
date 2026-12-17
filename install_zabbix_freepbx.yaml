@@ -32,3 +32,4 @@
         state: restarted
     - name: Execute Asterisk command and capture output for PJSIP
       command: fwconsole firewall add trusted {{ ZABBIX_SERVER }}
+      changed_when: true
