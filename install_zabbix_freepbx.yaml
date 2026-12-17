@@ -19,7 +19,7 @@
       lineinfile:
         path: "{{ zabbix_agent_conf }}"
         regexp: "^Server="
-        line: "Server=127.0.0.1,{{ZABBIX_SERVER}}"
+        line: "Server=127.0.0.1,{{ ZABBIX_SERVER }}"
         state: present
     - name: Start and enable Zabbix Agent
       systemd:
@@ -31,4 +31,4 @@
         name: zabbix-agent
         state: restarted
     - name: Execute Asterisk command and capture output for PJSIP
-      command: fwconsole firewall add trusted {{ZABBIX_SERVER}}
+      command: fwconsole firewall add trusted {{ ZABBIX_SERVER }}
