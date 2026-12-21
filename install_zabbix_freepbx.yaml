@@ -46,6 +46,6 @@
       systemd:
         name: zabbix-agent
         state: restarted
-    - name: Execute Asterisk command and capture output for PJSIP
+    - name: Firewall add zabbix to trusted
       command: fwconsole firewall add trusted {{ ZABBIX_SERVER }}
       changed_when: true
