@@ -1,6 +1,7 @@
 ---
 - name: Install Zabbix Agent on FreePBX Servers
-  hosts: "{{target_hosts | default('all') }}"
+  hosts: "{{target_hosts | default('none') }}"
+  serial: 2
   gather_facts: true
   vars:
     zabbix_agent_conf: "{{ '/etc/zabbix/zabbix_agentd.conf' if ansible_facts['os_family'] == 'Debian' else '/etc/zabbix_agentd.conf' }}"
