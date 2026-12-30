@@ -27,7 +27,7 @@ def read_xo_secrets():
     )
     secrets = client.secrets.list_secrets(
         project_id=os.environ["INFISICAL_PROJECT_ID"],
-        environment_slug="dev",
+        environment_slug="prod",
         secret_path="/xo",
     )
     values = {s.secretKey: s.secretValue for s in secrets.secrets}
