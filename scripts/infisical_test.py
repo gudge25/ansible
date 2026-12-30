@@ -10,7 +10,7 @@ client.auth.universal_auth.login(
 secrets = client.secrets.list_secrets(
     project_id=os.environ["INFISICAL_PROJECT_ID"],
     environment_slug="dev",
-    secret_path="/",
+    secret_path="/zabbix",
 )
 
 # Print names only, so values don't end up in the task log
