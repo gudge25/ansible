@@ -14,7 +14,7 @@ import urllib.request
 
 from infisical_sdk import InfisicalSDKClient
 
-GROUP = "xcp-ng-servers"
+GROUP = "xcp_ng_servers"
 INVENTORY_PATH = os.environ.get(
     "INVENTORY_PATH", "/var/lib/semaphore/inventory/xcp-ng-servers.yml"
 )
