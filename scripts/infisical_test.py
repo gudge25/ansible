@@ -3,8 +3,8 @@ from infisical_sdk import InfisicalSDKClient
 
 client = InfisicalSDKClient(host=os.environ["INFISICAL_HOST"])
 client.auth.universal_auth.login(
-    os.environ["INFISICAL_CLIENT_ID"],
-    os.environ["INFISICAL_CLIENT_SECRET"],
+    os.environ["INFISICAL_UNIVERSAL_AUTH_CLIENT_ID"],
+    os.environ["INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET"],
 )
 
 secrets = client.secrets.list_secrets(
