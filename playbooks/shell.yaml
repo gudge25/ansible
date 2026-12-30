@@ -3,6 +3,7 @@
   hosts: "{{ target_hosts | default('none') }}"
   gather_facts: false
   strategy: free
+  serial: "{{ batch_size | default('100%') }}"
   tasks:
     - shell: "{{ shell_command }}"
       register: count
