@@ -9,6 +9,7 @@ import os
 import re
 import ssl
 import sys
+import urllib.error
 import urllib.request
 
 from infisical_sdk import InfisicalSDKClient
@@ -44,7 +45,11 @@ def get_hosts(url, user, password):
     token = base64.b64encode(f"{user}:{password}".encode()).decode()
     request = urllib.request.Request(
         f"{url}/rest/v0/hosts?fields=name_label,address",
-        headers={"Authorization": f"Basic {token}"},
+        headers={
+            "Authorization": f"Basic {token}",
+            # Some proxies reject the default Python-urllib agent with a 403
+            "User-Agent": "xo-inventory",
+        },
     )
 
     context = ssl.create_default_context()
@@ -52,8 +57,14 @@ def get_hosts(url, user, password):
         context.check_hostname = False
         context.verify_mode = ssl.CERT_NONE
 
-    with urllib.request.urlopen(request, timeout=30, context=context) as response:
-        return json.load(response)
+    try:
+        with urllib.request.urlopen(request, timeout=30, context=context) as response:
+            return json.load(response)
+    except urllib.error.HTTPError as error:
+        # The response body says whether XO or a proxy in front of it refused
+        body = error.read(500).decode(errors="replace")
+        server = error.headers.get("Server")
+        sys.exit(f"XO request failed: HTTP {error.code}, server {server}: {body}")
 
 
 def build_inventory(hosts):
