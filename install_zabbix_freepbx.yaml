@@ -1,36 +1,47 @@
 ---
 - name: Install Zabbix Agent on FreePBX Servers
-  hosts: "{{target_hosts | default('none') }}"
+  hosts: "{{ target_hosts | default('none') }}"
   serial: 2
-  gather_facts: true
-  gather_subset: min
-  vars:
-    zabbix_agent_conf: "{{ '/etc/zabbix/zabbix_agentd.conf' if ansible_facts['os_family'] == 'Debian' else '/etc/zabbix_agentd.conf' }}"
+  gather_facts: false
+
   tasks:
-    - name: Install Zabbix 40 Agent (yum)
-      yum:
-        name: zabbix40-agent
-        state: present
-      when: ansible_facts['pkg_mgr'] in ['yum', 'dnf']
+    - name: Check if apt is installed
+      ansible.builtin.stat:
+        path: /usr/bin/apt
+      register: apt_binary
+
+    - name: Set Zabbix agent configuration path
+      ansible.builtin.set_fact:
+        zabbix_agent_conf: "{{ '/etc/zabbix/zabbix_agentd.conf' if apt_binary.stat.exists else '/etc/zabbix_agentd.conf' }}"
+
     - name: Install Zabbix Agent (apt)
-      apt:
+      ansible.builtin.apt:
         name: zabbix-agent
         state: present
-      when: ansible_facts['pkg_mgr'] == 'apt'
+      when: apt_binary.stat.exists
+
+    - name: Install Zabbix 40 Agent (yum)
+      ansible.builtin.yum:
+        name: zabbix40-agent
+        state: present
+      when: not apt_binary.stat.exists
+
     - name: Update Zabbix server address in zabbix_agentd.conf
-      lineinfile:
+      ansible.builtin.lineinfile:
         path: "{{ zabbix_agent_conf }}"
         regexp: "^Server="
         line: "Server=127.0.0.1,{{ ZABBIX_SERVER }}"
         state: present
+
     - name: Add firewall.status UserParameter to Zabbix agent config
-      lineinfile:
+      ansible.builtin.lineinfile:
         path: "{{ zabbix_agent_conf }}"
         regexp: "^UserParameter=firewall\\.status,"
         line: "UserParameter=firewall.status,/bin/bash -c 'sudo -n /usr/sbin/iptables -S INPUT | grep -c fpbxfirewall'"
         state: present
+
     - name: Allow zabbix user to read iptables INPUT rules via sudo
-      copy:
+      ansible.builtin.copy:
         dest: /etc/sudoers.d/zabbix
         content: |
           zabbix ALL=(root) NOPASSWD: /usr/sbin/iptables -S INPUT
@@ -38,15 +49,19 @@
         group: root
         mode: "0440"
         validate: /usr/sbin/visudo -cf %s
+
     - name: Start and enable Zabbix Agent
-      systemd:
+      ansible.builtin.systemd:
         name: zabbix-agent
-        enabled: yes
+        enabled: true
         state: started
+
     - name: Restart Zabbix Agent
-      systemd:
+      ansible.builtin.systemd:
         name: zabbix-agent
         state: restarted
+
     - name: Firewall add zabbix to trusted
-      command: fwconsole firewall add trusted {{ ZABBIX_SERVER }}
+      ansible.builtin.command:
+        cmd: "fwconsole firewall add trusted {{ ZABBIX_SERVER }}"
       changed_when: true
